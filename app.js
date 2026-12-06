@@ -531,7 +531,7 @@ async function onLoginSuccess() {
 // ============================================================
 
 function navigate(section) {
-  var sections = ['dashboard','transactions','categories','upcoming','analytics','settings'];
+  var sections = ['dashboard','transactions','categories','upcoming','analytics','wealth','settings'];
   if (sections.indexOf(section) < 0) section = 'dashboard';
   state.currentSection = section;
 
@@ -568,6 +568,7 @@ function navigate(section) {
   if (section === 'categories')    loadCategoriesSection();
   if (section === 'upcoming')      loadUpcomingSection();
   if (section === 'analytics')     loadAnalytics();
+  if (section === 'wealth')        loadWealthSection();
   if (section === 'settings')      loadSettingsSection();
 }
 
@@ -1317,6 +1318,9 @@ async function saveTransaction() {
         data: payload,
         id: state.editingId || null
       });
+      if (!state.editingId) {
+        autoSyncTransactionToVault(catId, type, amount, myShare, desc);
+      }
       showToast('Saved offline — will sync when connected ☁️', 'warning');
       hideModal('modal-transaction');
       if (state.currentSection === 'dashboard') renderDashboard();
@@ -1334,6 +1338,10 @@ async function saveTransaction() {
     // Update local cache after successful save
     await fetchTransactions();
     await LocalDB.putAll('transactions', state.transactions);
+
+    if (!state.editingId) {
+      autoSyncTransactionToVault(catId, type, amount, myShare, desc);
+    }
 
     hideModal('modal-transaction');
     showToast(state.editingId ? 'Transaction updated!' : 'Transaction added!');
@@ -2782,7 +2790,7 @@ function reloadCurrentSection() {
 document.addEventListener('keydown', function(e) {
   // Close modals on Escape
   if (e.key === 'Escape') {
-    var modals = ['modal-transaction','modal-category','modal-scheduled','modal-recoveries','modal-settle-cc','modal-ai-suggest','modal-confirm'];
+    var modals = ['modal-transaction','modal-category','modal-scheduled','modal-recoveries','modal-settle-cc','modal-ai-suggest','modal-vault-adjust','modal-confirm'];
     modals.forEach(function(id) { hideModal(id); });
     // Close mobile sidebar
     var sb = document.getElementById('sidebar');
@@ -2869,6 +2877,329 @@ async function keepSupabaseActive(manual) {
       }
     }
   }
+}
+
+// ============================================================
+// SECTION 20: WEALTH VAULTS (Emergency Fund & SIP Accumulated)
+// Separate from monthly category budgets; auto-logs on category match
+// ============================================================
+
+function getWealthStorageKey() {
+  return 'lakshminaraya_wealth_' + (state.user ? state.user.id : 'guest');
+}
+
+function loadWealthData() {
+  var defaults = {
+    emergency: { balance: 0, target: 100000, logs: [] },
+    sip:       { balance: 0, target: 500000, logs: [] }
+  };
+  try {
+    var raw = localStorage.getItem(getWealthStorageKey());
+    if (!raw) return defaults;
+    var parsed = JSON.parse(raw);
+    return {
+      emergency: Object.assign({}, defaults.emergency, parsed.emergency || {}),
+      sip:       Object.assign({}, defaults.sip, parsed.sip || {})
+    };
+  } catch(e) {
+    return defaults;
+  }
+}
+
+function saveWealthData(data) {
+  try {
+    localStorage.setItem(getWealthStorageKey(), JSON.stringify(data));
+  } catch(e) {
+    console.warn('saveWealthData error:', e);
+  }
+}
+
+function formatVaultTimestamp(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) +
+    ' • ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function applyVaultAction(vaultKey, action, amount, note, source) {
+  var amt = parseFloat(amount);
+  if (isNaN(amt) || amt < 0) return false;
+  if ((action === 'add' || action === 'remove') && amt === 0) return false;
+
+  var data = loadWealthData();
+  var vault = data[vaultKey];
+  if (!vault) return false;
+
+  var prev = parseFloat(vault.balance) || 0;
+  var next = prev;
+  if (action === 'add')         next = prev + amt;
+  else if (action === 'remove') next = Math.max(0, prev - amt);
+  else if (action === 'set')    next = amt;
+
+  vault.balance = Math.round(next * 100) / 100;
+  var defaultNote = action === 'add' ? 'Manual top-up' : (action === 'remove' ? 'Withdrawal / adjustment' : 'Balance set directly');
+  vault.logs.unshift({
+    id:            'vlog_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    action:        action,
+    amount:        amt,
+    balance_after: vault.balance,
+    note:          (note && note.trim()) ? note.trim() : defaultNote,
+    source:        source || 'cmd',
+    timestamp:     new Date().toISOString()
+  });
+
+  saveWealthData(data);
+  if (state.currentSection === 'wealth') renderWealthSection();
+  return true;
+}
+
+function autoSyncTransactionToVault(catId, type, amount, myShare, desc) {
+  if (!catId || type === 'credit') return;
+  var cat = getCategoryById(catId);
+  if (!cat || !cat.name) return;
+
+  var nameLower = cat.name.toLowerCase();
+  var effectiveAmt = (type === 'split') ? (parseFloat(myShare) || parseFloat(amount) || 0) : (parseFloat(amount) || 0);
+  if (effectiveAmt <= 0) return;
+
+  if (nameLower.indexOf('emergency fund') !== -1) {
+    var efNote = 'Auto [Emergency Fund]: ' + (desc ? desc : 'Monthly contribution');
+    applyVaultAction('emergency', 'add', effectiveAmt, efNote, 'auto');
+    showToast('🆘 +' + formatCurrency(effectiveAmt) + ' auto-added to Emergency Fund Vault!', 'info');
+  } else if (nameLower.indexOf('sip') !== -1) {
+    var sipNote = 'Auto [SIP + Investments]: ' + (desc ? desc : 'Monthly investment');
+    applyVaultAction('sip', 'add', effectiveAmt, sipNote, 'auto');
+    showToast('📈 +' + formatCurrency(effectiveAmt) + ' auto-added to SIP + Investments Vault!', 'info');
+  }
+}
+
+function runVaultCommand(vaultKey) {
+  var inputId = vaultKey === 'emergency' ? 'vault-ef-cmd' : 'vault-sip-cmd';
+  var inputEl = document.getElementById(inputId);
+  if (!inputEl) return;
+  var raw = (inputEl.value || '').trim();
+  if (!raw) {
+    showToast('Enter a command like +5000 Bonus, -2000 Medical, or =50000', 'warning');
+    return;
+  }
+
+  // Match optional prefix (+, -, =), amount, and optional note
+  var match = raw.match(/^([+\-=])?\s*(\d+(?:\.\d+)?)\s*(.*)$/);
+  if (!match) {
+    showToast('Invalid command. Try: +5000 Bonus, -1500 Used, or =45000', 'error');
+    return;
+  }
+
+  var op = match[1] || '+';
+  var amt = parseFloat(match[2]);
+  var note = (match[3] || '').trim();
+  var action = op === '-' ? 'remove' : (op === '=' ? 'set' : 'add');
+
+  if (applyVaultAction(vaultKey, action, amt, note || ('Cmd: ' + raw), 'cmd')) {
+    inputEl.value = '';
+    showToast('Vault updated!', 'success');
+  }
+}
+
+function openVaultAdjust(vaultKey, action) {
+  var labelMap = {
+    emergency: 'Emergency Fund',
+    sip:       'SIP + Investments'
+  };
+  var titleMap = {
+    add:    '＋ Add to ',
+    remove: '－ Remove from ',
+    set:    '✎ Set Total for '
+  };
+  setVal('vault-modal-key', vaultKey);
+  setVal('vault-modal-action', action);
+  setElementText('vault-modal-title', (titleMap[action] || 'Update ') + (labelMap[vaultKey] || 'Vault'));
+  setElementText('vault-modal-amt-label', action === 'set' ? 'New Total Balance (₹)' : 'Amount (₹)');
+  var noteGroup = document.getElementById('vault-modal-note-group');
+  if (noteGroup) noteGroup.classList.remove('hidden');
+
+  if (action === 'set') {
+    var data = loadWealthData();
+    setVal('vault-modal-amount', data[vaultKey] ? data[vaultKey].balance : 0);
+  } else {
+    setVal('vault-modal-amount', '');
+  }
+  setVal('vault-modal-note', '');
+  showModal('modal-vault-adjust');
+}
+
+function editVaultTarget(vaultKey) {
+  var data = loadWealthData();
+  var label = vaultKey === 'emergency' ? 'Emergency Fund Target' : 'SIP + Investments Target';
+  setVal('vault-modal-key', vaultKey);
+  setVal('vault-modal-action', 'target');
+  setElementText('vault-modal-title', '🎯 ' + label);
+  setElementText('vault-modal-amt-label', 'Target Goal Amount (₹)');
+  setVal('vault-modal-amount', data[vaultKey] ? data[vaultKey].target : 100000);
+  var noteGroup = document.getElementById('vault-modal-note-group');
+  if (noteGroup) noteGroup.classList.add('hidden');
+  showModal('modal-vault-adjust');
+}
+
+function saveVaultModal() {
+  var vaultKey = getVal('vault-modal-key');
+  var action   = getVal('vault-modal-action');
+  var amount   = parseFloat(getVal('vault-modal-amount'));
+  var note     = getVal('vault-modal-note');
+
+  if (isNaN(amount) || amount < 0) {
+    showToast('Please enter a valid amount', 'error');
+    return;
+  }
+
+  if (action === 'target') {
+    if (amount <= 0) {
+      showToast('Target must be greater than 0', 'error');
+      return;
+    }
+    var data = loadWealthData();
+    if (data[vaultKey]) {
+      data[vaultKey].target = Math.round(amount * 100) / 100;
+      saveWealthData(data);
+      renderWealthSection();
+      showToast('Target goal updated! 🎯');
+    }
+    hideModal('modal-vault-adjust');
+    return;
+  }
+
+  if ((action === 'add' || action === 'remove') && amount <= 0) {
+    showToast('Amount must be greater than 0', 'error');
+    return;
+  }
+
+  applyVaultAction(vaultKey, action, amount, note, 'cmd');
+  hideModal('modal-vault-adjust');
+  showToast('Vault updated! 💎');
+}
+
+function deleteVaultLog(vaultKey, logId) {
+  var data = loadWealthData();
+  var vault = data[vaultKey];
+  if (!vault || !vault.logs) return;
+  var idx = vault.logs.findIndex(function(l) { return l.id === logId; });
+  if (idx < 0) return;
+
+  var entry = vault.logs[idx];
+  if (entry.action === 'add') {
+    vault.balance = Math.max(0, Math.round(((vault.balance || 0) - entry.amount) * 100) / 100);
+  } else if (entry.action === 'remove') {
+    vault.balance = Math.round(((vault.balance || 0) + entry.amount) * 100) / 100;
+  }
+  vault.logs.splice(idx, 1);
+  saveWealthData(data);
+  renderWealthSection();
+  showToast('Log entry removed');
+}
+
+function loadWealthSection() {
+  renderWealthSection();
+}
+
+function renderWealthSection() {
+  var data = loadWealthData();
+  var combined = (data.emergency.balance || 0) + (data.sip.balance || 0);
+  setElementText('wealth-combined-amount', formatCurrency(combined));
+
+  renderVaultCard('emergency', data.emergency, 'vaultEmergency', 'chart-vault-emergency', 'ef', '#EF4444', '#F59E0B');
+  renderVaultCard('sip', data.sip, 'vaultSip', 'chart-vault-sip', 'sip', '#10B981', '#06B6D4');
+}
+
+function renderVaultCard(vaultKey, vault, chartKey, canvasId, prefix, primaryColor, accentColor) {
+  var bal    = parseFloat(vault.balance) || 0;
+  var target = parseFloat(vault.target)  || 100000;
+  var pct    = Math.min(100, Math.round((bal / target) * 100));
+  var rem    = Math.max(0, target - bal);
+
+  setElementText('vault-' + prefix + '-target-label', formatCurrency(target));
+  setElementText('vault-' + prefix + '-pct', pct + '%');
+  setElementText('vault-' + prefix + '-balance', formatCurrency(bal));
+  setElementText('vault-' + prefix + '-remaining', formatCurrency(rem));
+  setElementText('vault-' + prefix + '-count', (vault.logs ? vault.logs.length : 0) + ' entries');
+  setElementText('vault-' + prefix + '-updated', vault.logs && vault.logs.length ? formatVaultTimestamp(vault.logs[0].timestamp) : '—');
+
+  // Render Donut / Pie Ring
+  var canvas = document.getElementById(canvasId);
+  if (canvas && typeof Chart !== 'undefined') {
+    if (state.charts[chartKey]) {
+      state.charts[chartKey].destroy();
+      state.charts[chartKey] = null;
+    }
+    var filled = Math.min(bal, target);
+    var leftover = Math.max(0, target - filled);
+    if (bal === 0 && target > 0) {
+      filled = 0;
+      leftover = target;
+    }
+    var trackColor = document.documentElement.getAttribute('data-theme') === 'light'
+      ? 'rgba(15,23,42,0.08)'
+      : 'rgba(255,255,255,0.08)';
+
+    state.charts[chartKey] = new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: ['Accumulated', 'Remaining'],
+        datasets: [{
+          data: [filled, leftover],
+          backgroundColor: [primaryColor, trackColor],
+          borderColor: [accentColor, 'transparent'],
+          borderWidth: [2, 0],
+          hoverOffset: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutout: '75%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return ctx.label + ': ' + formatCurrency(ctx.raw);
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // Render Logs
+  var logsEl = document.getElementById('vault-' + prefix + '-logs');
+  if (!logsEl) return;
+  if (!vault.logs || !vault.logs.length) {
+    logsEl.innerHTML = '<div class="vault-log-empty">No entries yet. Use + Add, command bar, or add a matching category transaction.</div>';
+    return;
+  }
+
+  logsEl.innerHTML = vault.logs.map(function(log) {
+    var sign = log.action === 'add' ? '+' : (log.action === 'remove' ? '−' : '=');
+    var cls  = log.action === 'add' ? 'pos' : (log.action === 'remove' ? 'neg' : 'set');
+    var badgeCls  = log.source === 'auto' ? 'vault-badge-auto' : 'vault-badge-cmd';
+    var badgeText = log.source === 'auto' ? 'AUTO' : 'CMD';
+
+    return '<div class="vault-log-item">' +
+      '<div class="vault-log-left">' +
+        '<div class="vault-log-note">' + escHtml(log.note || '') + '</div>' +
+        '<div class="vault-log-meta">' +
+          '<span class="' + badgeCls + '">' + badgeText + '</span>' +
+          '<span>' + escHtml(formatVaultTimestamp(log.timestamp)) + '</span>' +
+          '<span>• Bal: ' + formatCurrency(log.balance_after) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="vault-log-right">' +
+        '<span class="vault-log-amt ' + cls + '">' + sign + formatCurrency(log.amount) + '</span>' +
+        '<button class="vault-log-del" onclick="deleteVaultLog(\'' + vaultKey + '\',\'' + escHtml(log.id) + '\')" title="Remove log">✕</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
 }
 
 // ============================================================

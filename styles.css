@@ -1517,3 +1517,364 @@ input:checked ~ .toggle {
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+/* ============================================================
+   CRED-INSPIRED ULTRA-GLOSSY UI UPGRADE
+   ============================================================ */
+
+.card,
+.stat-card,
+.category-card,
+.settings-section,
+.chart-card,
+.modal-card {
+  background: linear-gradient(145deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.025) 55%, rgba(139,92,246,0.05) 100%);
+  border: 1px solid rgba(255,255,255,0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.18),
+    0 14px 36px rgba(0,0,0,0.5);
+  position: relative;
+}
+
+.card:hover,
+.stat-card:hover,
+.category-card:hover {
+  border-color: rgba(167,139,250,0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.26),
+    0 18px 42px rgba(0,0,0,0.6),
+    0 0 24px rgba(139,92,246,0.12);
+}
+
+[data-theme="light"] .card,
+[data-theme="light"] .stat-card,
+[data-theme="light"] .category-card,
+[data-theme="light"] .settings-section,
+[data-theme="light"] .chart-card,
+[data-theme="light"] .modal-card {
+  background: linear-gradient(145deg, rgba(255,255,255,0.96) 0%, rgba(241,245,255,0.88) 100%);
+  border: 1px solid rgba(124,58,237,0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,1),
+    0 12px 30px rgba(15,23,42,0.08);
+}
+
+.btn {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 4px 12px rgba(0,0,0,0.25);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 8px 20px rgba(139,92,246,0.28);
+}
+.btn:active { transform: translateY(0) scale(0.98); }
+
+.btn-xs {
+  padding: 5px 10px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #10B981, #059669);
+  color: #fff;
+  border: 1px solid rgba(52,211,153,0.4);
+}
+
+.app-header {
+  background: linear-gradient(180deg, rgba(15,15,26,0.88) 0%, rgba(10,10,18,0.75) 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+}
+[data-theme="light"] .app-header {
+  background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(240,244,255,0.85) 100%);
+}
+
+/* Ensure 6 bottom nav items fit smoothly on mobile */
+#bottom-nav .bottom-nav-item {
+  min-width: 0;
+  padding: 6px 4px;
+}
+#bottom-nav .bottom-nav-item .nav-label {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   WEALTH VAULTS (Emergency Fund & SIP + Investments)
+   ============================================================ */
+
+.wealth-total-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(6,182,212,0.12));
+  border: 1px solid rgba(16,185,129,0.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 6px 20px rgba(16,185,129,0.15);
+}
+
+.wealth-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+@media (max-width: 900px) {
+  .wealth-grid { grid-template-columns: 1fr; }
+}
+
+.cred-vault-card {
+  border-radius: 22px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255,255,255,0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.22),
+    0 20px 50px rgba(0,0,0,0.55);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.cred-vault-card::before {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: -40%;
+  width: 180%;
+  height: 120%;
+  background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.12), transparent 55%);
+  pointer-events: none;
+}
+.cred-vault-ef {
+  background: linear-gradient(145deg, rgba(24,24,38,0.94) 0%, rgba(16,16,28,0.96) 55%, rgba(239,68,68,0.12) 100%);
+}
+.cred-vault-sip {
+  background: linear-gradient(145deg, rgba(20,28,36,0.94) 0%, rgba(12,18,26,0.96) 55%, rgba(16,185,129,0.14) 100%);
+}
+[data-theme="light"] .cred-vault-ef {
+  background: linear-gradient(145deg, #ffffff 0%, #fff5f5 100%);
+  border-color: rgba(239,68,68,0.2);
+  box-shadow: inset 0 1px 0 #fff, 0 14px 36px rgba(15,23,42,0.09);
+}
+[data-theme="light"] .cred-vault-sip {
+  background: linear-gradient(145deg, #ffffff 0%, #f0fdf8 100%);
+  border-color: rgba(16,185,129,0.22);
+  box-shadow: inset 0 1px 0 #fff, 0 14px 36px rgba(15,23,42,0.09);
+}
+
+.vault-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.vault-icon-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 16px rgba(0,0,0,0.3);
+}
+.vault-icon-ef  { background: linear-gradient(135deg, rgba(239,68,68,0.35), rgba(245,158,11,0.25)); border: 1px solid rgba(239,68,68,0.4); }
+.vault-icon-sip { background: linear-gradient(135deg, rgba(16,185,129,0.35), rgba(6,182,212,0.25)); border: 1px solid rgba(16,185,129,0.4); }
+
+.vault-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.vault-subtitle { font-size: 11px; color: var(--text-secondary); }
+
+.vault-ring-section {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.vault-ring-wrap {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  flex-shrink: 0;
+  margin: 0 auto;
+}
+
+.vault-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+.vault-ring-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-violet-light);
+}
+.vault-ring-amt {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.vault-ring-lbl {
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.vault-stats-mini {
+  flex: 1;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+[data-theme="light"] .vault-stats-mini {
+  background: rgba(15,23,42,0.03);
+  border-color: rgba(15,23,42,0.08);
+}
+
+.vault-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.vault-stat-row strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vault-quick-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.vault-quick-actions .btn { flex: 1; justify-content: center; }
+
+.vault-cmd-wrap {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.vault-cmd-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.vault-logs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.vault-logs-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.vault-log-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 18px 10px;
+}
+
+.vault-log-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  font-size: 12px;
+}
+[data-theme="light"] .vault-log-item {
+  background: rgba(15,23,42,0.03);
+  border-color: rgba(15,23,42,0.08);
+}
+
+.vault-log-left { min-width: 0; flex: 1; }
+.vault-log-note {
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault-log-meta {
+  font-size: 10px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.vault-badge-auto {
+  background: rgba(139,92,246,0.22);
+  color: var(--accent-violet-light);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 9px;
+}
+.vault-badge-cmd {
+  background: rgba(6,182,212,0.2);
+  color: var(--accent-cyan);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 9px;
+}
+.vault-log-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.vault-log-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.vault-log-amt.pos { color: var(--accent-emerald); }
+.vault-log-amt.neg { color: var(--accent-red-light); }
+.vault-log-amt.set { color: var(--accent-cyan); }
+.vault-log-del {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.vault-log-del:hover { color: var(--accent-red-light); background: rgba(239,68,68,0.12); }

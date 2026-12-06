@@ -19,7 +19,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 
@@ -184,6 +184,9 @@
       <a class="nav-item" data-section="analytics" href="#analytics" onclick="navigate('analytics')">
         <span class="nav-icon">📊</span><span class="nav-label">Analytics</span>
       </a>
+      <a class="nav-item" data-section="wealth" href="#wealth" onclick="navigate('wealth')">
+        <span class="nav-icon">💎</span><span class="nav-label">Wealth Vault</span>
+      </a>
       <a class="nav-item" data-section="settings" href="#settings" onclick="navigate('settings')">
         <span class="nav-icon">⚙️</span><span class="nav-label">Settings</span>
       </a>
@@ -210,6 +213,9 @@
     </a>
     <a class="bottom-nav-item" data-section="analytics" href="#analytics" onclick="navigate('analytics')">
       <span class="nav-icon">📊</span><span class="nav-label">Analytics</span>
+    </a>
+    <a class="bottom-nav-item" data-section="wealth" href="#wealth" onclick="navigate('wealth')">
+      <span class="nav-icon">💎</span><span class="nav-label">Wealth</span>
     </a>
   </nav>
 
@@ -524,6 +530,154 @@
         <div class="chart-card full-width">
           <div class="chart-title">📆 Daily Spending This Month</div>
           <div class="chart-wrap"><canvas id="chart-daily-spending"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ WEALTH VAULT SECTION ============ -->
+    <div id="section-wealth" class="section-content hidden">
+      <div class="section-header" style="margin-bottom:16px">
+        <div>
+          <div class="section-title">💎 Wealth Vaults</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">
+            Separate from monthly category budgets • Auto-syncs when you add Emergency Fund or SIP + Investments transactions
+          </div>
+        </div>
+        <div class="wealth-total-pill" id="wealth-combined-total">
+          <span style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.8px">Total Accumulated</span>
+          <strong id="wealth-combined-amount" style="font-size:16px;color:var(--accent-emerald)">₹0</strong>
+        </div>
+      </div>
+
+      <div class="wealth-grid">
+        <!-- EMERGENCY FUND VAULT -->
+        <div class="cred-vault-card cred-vault-ef">
+          <div class="vault-card-header">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="vault-icon-badge vault-icon-ef">🆘</div>
+              <div>
+                <div class="vault-title">Emergency Fund</div>
+                <div class="vault-subtitle">Accumulated Reserve (Separate Vault)</div>
+              </div>
+            </div>
+            <button class="btn btn-secondary btn-xs" onclick="editVaultTarget('emergency')" title="Edit Target Goal">
+              🎯 Target: <span id="vault-ef-target-label">₹1,00,000</span> ✎
+            </button>
+          </div>
+
+          <div class="vault-ring-section">
+            <div class="vault-ring-wrap">
+              <canvas id="chart-vault-emergency"></canvas>
+              <div class="vault-ring-center">
+                <div class="vault-ring-pct" id="vault-ef-pct">0%</div>
+                <div class="vault-ring-amt" id="vault-ef-balance">₹0</div>
+                <div class="vault-ring-lbl">Accumulated</div>
+              </div>
+            </div>
+            <div class="vault-stats-mini">
+              <div class="vault-stat-row">
+                <span>Remaining to Goal</span>
+                <strong id="vault-ef-remaining">₹1,00,000</strong>
+              </div>
+              <div class="vault-stat-row">
+                <span>Total Logs</span>
+                <strong id="vault-ef-count">0 entries</strong>
+              </div>
+              <div class="vault-stat-row">
+                <span>Last Updated</span>
+                <strong id="vault-ef-updated">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Direct Edit Buttons -->
+          <div class="vault-quick-actions">
+            <button class="btn btn-success btn-sm" onclick="openVaultAdjust('emergency','add')">＋ Add</button>
+            <button class="btn btn-danger btn-sm" onclick="openVaultAdjust('emergency','remove')">－ Remove</button>
+            <button class="btn btn-secondary btn-sm" onclick="openVaultAdjust('emergency','set')">✎ Set Total</button>
+          </div>
+
+          <!-- Log Command Bar -->
+          <div class="vault-cmd-wrap">
+            <input type="text" id="vault-ef-cmd" class="form-control vault-cmd-input"
+              placeholder="Command: +5000 Bonus, -2000 Medical, =50000"
+              onkeydown="if(event.key==='Enter') runVaultCommand('emergency')">
+            <button class="btn btn-primary btn-sm" onclick="runVaultCommand('emergency')">Run ⚡</button>
+          </div>
+
+          <!-- Timestamped Log History -->
+          <div class="vault-logs-header">
+            <span>📜 Activity &amp; Command Log</span>
+            <span style="font-size:11px;color:var(--text-muted)">Latest first</span>
+          </div>
+          <div class="vault-logs-list" id="vault-ef-logs">
+            <div class="vault-log-empty">No entries yet. Use + Add, command bar, or add an Emergency Fund transaction.</div>
+          </div>
+        </div>
+
+        <!-- SIP + INVESTMENTS VAULT -->
+        <div class="cred-vault-card cred-vault-sip">
+          <div class="vault-card-header">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="vault-icon-badge vault-icon-sip">📈</div>
+              <div>
+                <div class="vault-title">SIP + Investments</div>
+                <div class="vault-subtitle">Accumulated Portfolio (Separate Vault)</div>
+              </div>
+            </div>
+            <button class="btn btn-secondary btn-xs" onclick="editVaultTarget('sip')" title="Edit Target Goal">
+              🎯 Target: <span id="vault-sip-target-label">₹5,00,000</span> ✎
+            </button>
+          </div>
+
+          <div class="vault-ring-section">
+            <div class="vault-ring-wrap">
+              <canvas id="chart-vault-sip"></canvas>
+              <div class="vault-ring-center">
+                <div class="vault-ring-pct" id="vault-sip-pct">0%</div>
+                <div class="vault-ring-amt" id="vault-sip-balance">₹0</div>
+                <div class="vault-ring-lbl">Accumulated</div>
+              </div>
+            </div>
+            <div class="vault-stats-mini">
+              <div class="vault-stat-row">
+                <span>Remaining to Goal</span>
+                <strong id="vault-sip-remaining">₹5,00,000</strong>
+              </div>
+              <div class="vault-stat-row">
+                <span>Total Logs</span>
+                <strong id="vault-sip-count">0 entries</strong>
+              </div>
+              <div class="vault-stat-row">
+                <span>Last Updated</span>
+                <strong id="vault-sip-updated">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Direct Edit Buttons -->
+          <div class="vault-quick-actions">
+            <button class="btn btn-success btn-sm" onclick="openVaultAdjust('sip','add')">＋ Add</button>
+            <button class="btn btn-danger btn-sm" onclick="openVaultAdjust('sip','remove')">－ Remove</button>
+            <button class="btn btn-secondary btn-sm" onclick="openVaultAdjust('sip','set')">✎ Set Total</button>
+          </div>
+
+          <!-- Log Command Bar -->
+          <div class="vault-cmd-wrap">
+            <input type="text" id="vault-sip-cmd" class="form-control vault-cmd-input"
+              placeholder="Command: +9000 Nifty SIP, -5000 Redeemed, =120000"
+              onkeydown="if(event.key==='Enter') runVaultCommand('sip')">
+            <button class="btn btn-primary btn-sm" onclick="runVaultCommand('sip')">Run ⚡</button>
+          </div>
+
+          <!-- Timestamped Log History -->
+          <div class="vault-logs-header">
+            <span>📜 Activity &amp; Command Log</span>
+            <span style="font-size:11px;color:var(--text-muted)">Latest first</span>
+          </div>
+          <div class="vault-logs-list" id="vault-sip-logs">
+            <div class="vault-log-empty">No entries yet. Use + Add, command bar, or add a SIP + Investments transaction.</div>
+          </div>
         </div>
       </div>
     </div>
@@ -907,6 +1061,34 @@
 </div>
 
 <!-- ======================================================
+     MODAL: Wealth Vault Adjust / Target
+     ====================================================== -->
+<div id="modal-vault-adjust" class="modal-overlay hidden">
+  <div class="modal-card" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title" id="vault-modal-title">💎 Update Vault</div>
+      <button class="modal-close" onclick="hideModal('modal-vault-adjust')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="vault-modal-key">
+      <input type="hidden" id="vault-modal-action">
+      <div class="form-group">
+        <label class="form-label" id="vault-modal-amt-label">Amount (₹)</label>
+        <input type="number" id="vault-modal-amount" class="form-control" placeholder="e.g. 5000" min="0" step="any">
+      </div>
+      <div class="form-group" id="vault-modal-note-group">
+        <label class="form-label">Log Note / Command Reason</label>
+        <input type="text" id="vault-modal-note" class="form-control" placeholder="e.g. Monthly top-up / Bonus">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="hideModal('modal-vault-adjust')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveVaultModal()">✅ Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================
      MODAL: Confirm Delete
      ====================================================== -->
 <div id="modal-confirm" class="modal-overlay hidden">
@@ -928,6 +1110,6 @@
 <!-- ======================================================
      APP SCRIPT
      ====================================================== -->
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

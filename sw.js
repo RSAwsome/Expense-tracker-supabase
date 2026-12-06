@@ -1,5 +1,5 @@
 // Service Worker for LakshmiNaraya Expense Tracker
-var CACHE_NAME = 'lakshminaraya-v3';
+var CACHE_NAME = 'lakshminaraya-v4';
 var STATIC_ASSETS = [
   './',
   './index.html',
